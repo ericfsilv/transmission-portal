@@ -62,7 +62,7 @@ src/
 ```
 
 **Network events data:** segments (trechos) are real — the Zabbix webhook (`/api/zabbix/webhook`)
-sends every event that doesn't match Amazon Leo (circuit ids / `SLZ501` / `CPV501` in host, trigger,
+sends every event that doesn't match Amazon Leo (circuit ids / `SLZ501` / `CPV501` / `MEA501` in host, trigger,
 opdata or tags) to the `netalarms` collection. `server/netevents.js` reads the segment from the router
 names (`UF-LOC-SITE-…`): host `PE-AIN-A01-BHM-RT-001` + trigger `… Core: PE-TIU-A01-BKB-RT-001 … down`
 → segment `PE-AIN x PE-TIU`; both ends of a link land on the same segment. Locality names (UF + Anatel

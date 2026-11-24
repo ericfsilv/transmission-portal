@@ -10,6 +10,10 @@ var CIRCUITS = {
   CPV501: [
     { id: '21-90090-252671', label: '21-90090-252671 \u2014 Equinix SP4 x Sanhar\u00f3' },
     { id: '21-90090-252668', label: '21-90090-252668 \u2014 Equinix RJ2 x Sanhar\u00f3' }
+  ],
+  MEA501: [
+    { id: '21-104836-400826', label: '21-104836-400826 \u2014 Equinix SP4 x MEA501' },
+    { id: '21-104836-400825', label: '21-104836-400825 \u2014 Equinix RJ2 x MEA501' }
   ]
 };
 

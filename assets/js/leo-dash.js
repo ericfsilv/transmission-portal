@@ -7,15 +7,20 @@
 
 var LDB_SITES = {
   SLZ501: { name: 'SLZ501', place: 'Ocara, CE' },
-  CPV501: { name: 'CPV501', place: 'Sanharó, PE' }
+  CPV501: { name: 'CPV501', place: 'Sanharó, PE' },
+  MEA501: { name: 'MEA501', place: '' }            /* city: to be filled in */
 };
 var LDB_CIRCUITS = [
   /* order shown on the dashboard: SP4 first, then RJ2, in every site */
   { id: 'SPOOCR964174',    site: 'SLZ501', pop: 'Equinix SP4' },
   { id: 'RJOOCR964161',    site: 'SLZ501', pop: 'Equinix RJ2' },
   { id: '21-90090-252671', site: 'CPV501', pop: 'Equinix SP4' },
-  { id: '21-90090-252668', site: 'CPV501', pop: 'Equinix RJ2' }
+  { id: '21-90090-252668', site: 'CPV501', pop: 'Equinix RJ2' },
+  { id: '21-104836-400826', site: 'MEA501', pop: 'Equinix SP4' },
+  { id: '21-104836-400825', site: 'MEA501', pop: 'Equinix RJ2' }
 ];
+/* "SITE — City, UF" (just the site while the city isn't known) */
+function ldbSiteLabel(sid) { var p = LDB_SITES[sid] && LDB_SITES[sid].place; return sid + (p ? ' — ' + p : ''); }
 var LDB_RANGES = { '1': 'Last 24 hours', '7': 'Last 7 days', '30': 'Last 30 days', '90': 'Last 90 days' };
 
 var ldb = { data: null, site: 'SLZ501', range: 30, tz: portalTz(), timer: 0, tick: 0 };
@@ -111,7 +116,7 @@ function ldbRender() {
       : 'All circuits operational';
     var sCls = !ldb.data || !ldb.data.monitoringSince ? 'nodata' : down === cs.length ? 'down' : down || states.some(function(s) { return s.st === 'warn'; }) ? 'warn' : 'up';
     return '<section class="ldb-site">'
-      + '<div class="ldb-site-head"><h3>' + sid + ' <span>— ' + LDB_SITES[sid].place + '</span></h3>'
+      + '<div class="ldb-site-head"><h3>' + sid + (LDB_SITES[sid].place ? ' <span>— ' + LDB_SITES[sid].place + '</span>' : '') + '</h3>'
       +   '<span class="ldb-site-sum ' + sCls + '"><i></i>' + summary + '</span></div>'
       + cs.map(function(c, i) { return ldbCircuit(c, states[i]); }).join('')
       + '<div class="ldb-path-slot" data-site="' + sid + '"></div>'
@@ -164,7 +169,7 @@ function ldbCircuit(c, s) {
 
   return '<article class="ldb-c ' + s.st + '">'
     + '<header class="ldb-c-head">'
-    +   '<div><div class="ldb-c-kicker">Circuit</div><div class="ldb-c-title">' + c.site + ' — ' + LDB_SITES[c.site].place + ' <span>↔</span> ' + c.pop + '<code>' + c.id + '</code></div></div>'
+    +   '<div><div class="ldb-c-kicker">Circuit</div><div class="ldb-c-title">' + ldbSiteLabel(c.site) + ' <span>↔</span> ' + c.pop + '<code>' + c.id + '</code></div></div>'
     + '</header>'
     + '<div class="ldb-tl" title="Outages in the selected period"><span class="pre" style="width:' + (pre * 100).toFixed(2) + '%"></span>' + segs + '</div>'
     + '<div class="ldb-tl-axis"><span>' + LDB_RANGES[ldb.range].replace('Last ', '') + ' ago</span><span>Now</span></div>'
@@ -210,7 +215,7 @@ function ldbRxOpen(id) {
   var ov = document.createElement('div');
   ov.className = 'ldb-rxm-ov'; ov.id = 'ldb-rxm';
   ov.innerHTML = '<div class="ldb-rxm" role="dialog" aria-modal="true" aria-label="Rx power history">'
-    + '<header><div><div class="ldb-c-kicker">Rx power history</div><div class="ldb-c-title">' + c.site + ' — ' + LDB_SITES[c.site].place + ' <span>↔</span> ' + c.pop + '<code>' + c.id + '</code></div></div>'
+    + '<header><div><div class="ldb-c-kicker">Rx power history</div><div class="ldb-c-title">' + ldbSiteLabel(c.site) + ' <span>↔</span> ' + c.pop + '<code>' + c.id + '</code></div></div>'
     + '<button class="ldb-rxm-x" onclick="ldbRxClose()" aria-label="Close">×</button></header>'
     + '<div class="ldb-rxm-bar"><div class="ldb-seg" id="ldb-rxm-rng"></div><div class="ldb-seg" id="ldb-rxm-view"></div></div>'
     + '<div class="ldb-rxm-stats" id="ldb-rxm-stats"></div>'

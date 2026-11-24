@@ -22,9 +22,11 @@ const CIRCUITS = {
   'RJOOCR964161':    'SLZ501',
   'SPOOCR964174':    'SLZ501',
   '21-90090-252671': 'CPV501',
-  '21-90090-252668': 'CPV501'
+  '21-90090-252668': 'CPV501',
+  '21-104836-400826': 'MEA501',
+  '21-104836-400825': 'MEA501'
 };
-const SITES = ['SLZ501', 'CPV501'];
+const SITES = ['SLZ501', 'CPV501', 'MEA501'];
 const flat = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 /* shared secret: env ZBX_TOKEN, else a random token created once in the data dir */

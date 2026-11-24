@@ -11,7 +11,8 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 
-const CIRCUITS = { RJOOCR964161: 'SLZ501', SPOOCR964174: 'SLZ501', '21-90090-252671': 'CPV501', '21-90090-252668': 'CPV501' };
+const CIRCUITS = { RJOOCR964161: 'SLZ501', SPOOCR964174: 'SLZ501', '21-90090-252671': 'CPV501', '21-90090-252668': 'CPV501',
+  '21-104836-400826': 'MEA501', '21-104836-400825': 'MEA501' };
 const LOOKBACK = 2 * 3600e3;
 
 /* site names come from the DWDM map (assets/js/network-data.js) + a few extras */
