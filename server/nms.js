@@ -18,7 +18,8 @@ const LOSS_DBM = -35;
 /* transponder card → { measureName: circuit } */
 const CARDS = {
   'TM800G-LT#287':  { 'Pin (Port 2)': 'RJOOCR964161', 'Pin (Port 3)': 'SPOOCR964174' },       /* SLZ501 Ocara */
-  'TM800G-LT#1794': { 'Pin (Port 1)': '21-90090-252671', 'Pin (Port 3)': '21-90090-252668' }  /* CPV501 Sanharó */
+  'TM800G-LT#1794': { 'Pin (Port 1)': '21-90090-252671', 'Pin (Port 3)': '21-90090-252668' }, /* CPV501 Sanharó */
+  'TM800G-LT#1807': { 'Pin (Port 1)': '21-104836-400825', 'Pin (Port 3)': '21-104836-400826' } /* MEA501 Piúma: RJ2, SP4 */
 };
 
 function loadToken(dataDir) {

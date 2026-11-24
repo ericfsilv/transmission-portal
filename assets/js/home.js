@@ -375,7 +375,7 @@ var heroNet = HeroNet('hero-net');
 
 /* client heroes: same mesh, with words about each client */
 var clientNets = {
-  'pg-amazon-leo': HeroNet('cl-net-amazon-leo', { lexicon: ['AMAZON LEO', 'GATEWAY', 'SLZ501 \u00b7 OCARA', 'CPV501 \u00b7 SANHAR\u00d3', 'MEA501',
+  'pg-amazon-leo': HeroNet('cl-net-amazon-leo', { lexicon: ['AMAZON LEO', 'GATEWAY', 'SLZ501 \u00b7 OCARA', 'CPV501 \u00b7 SANHAR\u00d3', 'MEA501 \u00b7 PI\u00daMA',
     'RFO', 'CASE TIMELINE', 'LEO', 'DWDM', 'UPTIME', 'CIRCUIT', '100G', 'EQUINIX RJ2'] }),
   'pg-starlink':   HeroNet('cl-net-starlink', { lexicon: ['STARLINK', 'GATEWAY', 'LEO', 'BACKHAUL', 'DWDM', 'TRANSMISSION',
     'LOW LATENCY', 'NETWORK', '400G', 'OPTICAL LAYER'] })

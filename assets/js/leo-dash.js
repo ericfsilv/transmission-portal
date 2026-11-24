@@ -8,7 +8,7 @@
 var LDB_SITES = {
   SLZ501: { name: 'SLZ501', place: 'Ocara, CE' },
   CPV501: { name: 'CPV501', place: 'Sanharó, PE' },
-  MEA501: { name: 'MEA501', place: '' }            /* city: to be filled in */
+  MEA501: { name: 'MEA501', place: 'Piúma, ES' }
 };
 var LDB_CIRCUITS = [
   /* order shown on the dashboard: SP4 first, then RJ2, in every site */
