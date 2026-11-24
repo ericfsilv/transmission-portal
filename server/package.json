@@ -1,0 +1,8 @@
+{
+  "name": "transmission-portal-server",
+  "private": true,
+  "description": "Runtime dependencies of the Node servers (only the TXBOY assistant needs one: the Anthropic SDK)",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.13.0"
+  }
+}

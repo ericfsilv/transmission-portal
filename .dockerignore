@@ -8,3 +8,4 @@ data
 docs/*.py
 node_modules
 assets/react
+**/node_modules

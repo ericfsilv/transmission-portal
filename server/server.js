@@ -58,6 +58,7 @@ const ifmon      = require('./ifmon');
 const notify     = require('./notify');
 const leofeed    = require('./leofeed');
 const janelas    = require('./janelas');
+const txboy      = require('./txboy');
 const FEED_TOKEN = leofeed.loadFeedToken(DATA_DIR);
 
 function send(res, status, body) {
@@ -142,6 +143,20 @@ const server = http.createServer((req, res) => {
     if (!zabbix.sameSecret(req.headers['x-portal-token'] || url.searchParams.get('token'), ZBX_TOKEN)) { send(res, 401, { error: 'Invalid token' }); return; }
     readBody(req).then((body) => send(res, 200, zabbix.metric(body, store)))
       .catch((e) => send(res, 400, { error: e.message }));
+    return;
+  }
+
+  /* TXBOY voice assistant (page /txboy): network summary and questions */
+  if (url.pathname === '/api/txboy/status' && req.method === 'GET') { send(res, 200, txboy.status(DATA_DIR)); return; }
+  if (url.pathname === '/api/txboy/summary' && req.method === 'GET') {
+    txboy.summary(Object.fromEntries(url.searchParams), store, ifmon, DATA_DIR)
+      .then((r) => send(res, 200, r)).catch((e) => send(res, 500, { error: e.message }));
+    return;
+  }
+  if (url.pathname === '/api/txboy/ask') {
+    if (req.method !== 'POST') { send(res, 405, { error: 'Use POST' }); return; }
+    readBody(req).then((body) => txboy.ask(body, store, ifmon, DATA_DIR))
+      .then((r) => send(res, 200, r)).catch((e) => send(res, 400, { error: e.message }));
     return;
   }
 

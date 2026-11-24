@@ -185,3 +185,19 @@ media type only needs its `url` changed.
 
 Full documentation (architecture, API, Zabbix integration, Amazon Leo dashboard, deployment,
 backup): `docs/Transmission-Portal-Documentacao.pdf` (regenerate with `python docs/build_doc.py`).
+
+## TXBOY (voice assistant, `/txboy`)
+
+A standalone page, not linked from the portal: open `http://<portal>/txboy`. **Resumir a rede** gathers
+what the portal sees (trechos down, DWDM Padtec, infra Padtec, Amazon Leo, cross-connect, janelas of the
+next 24 h — `server/txboy.js`), asks Claude (`claude-opus-5-5`, env `TXBOY_MODEL`) for a spoken briefing
+and the browser reads it aloud (Web Speech API; Edge has the most natural pt-BR voice, "Antonio Online
+(Natural)"). Questions can be typed or spoken (speech recognition needs the same secure-origin flag as the
+desktop notifications). IP addresses are stripped before anything is sent.
+
+- API key: env `ANTHROPIC_API_KEY` or `data/anthropic-key.txt` (never committed). Without it — or when a
+  call fails — the summary is written by plain rules and the page says so.
+- Cost control: the same network state reuses the last summary for 10 min (`cached`), and at most 40 AI
+  calls per hour are made.
+- Runtime dependency: `@anthropic-ai/sdk`, in `server/package.json` (the Docker image runs `npm ci` there).
+- `GET /api/txboy/status`, `GET /api/txboy/summary[?force=1]`, `POST /api/txboy/ask {question, history}`.
