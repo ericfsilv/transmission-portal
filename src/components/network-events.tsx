@@ -96,6 +96,8 @@ export function NetworkEventsDashboard() {
   const { snap, error } = useNetworkSnapshot();
   const now = useNow(30_000);
   const [expanded, setExpanded] = useState(false);
+  /* how many DWDM cards the panel shows with its current filter */
+  const [dwdmShown, setDwdmShown] = useState(0);
 
   if (!snap) {
     return error ? (
@@ -112,6 +114,11 @@ export function NetworkEventsDashboard() {
   const padtecN = snap.padtecAlarms.length;
   const dwdmN = snap.dwdm.active.filter((a) => !dwdmAcked(a)).length;
   const oldest = snap.trechos[0]?.since ?? null;
+  /* the side-by-side split follows the load: the panel with more cards gets more room
+     (between 30% and 70%), and it re-balances as alarms come and go */
+  const weight = (n: number) => 2 + Math.min(n, 16);
+  const share = Math.min(0.7, Math.max(0.3, weight(down) / (weight(down) + weight(dwdmShown))));
+  const split = { "--split": `minmax(0,${share.toFixed(3)}fr) minmax(0,${(1 - share).toFixed(3)}fr)` } as React.CSSProperties;
 
   return (
     <div className="flex flex-col gap-3">
@@ -124,7 +131,10 @@ export function NetworkEventsDashboard() {
       </div>
 
       {/* ── segments and DWDM side by side (stacked on narrow screens) ── */}
-      <div className="grid items-start gap-3 xl:grid-cols-2">
+      <div
+        style={split}
+        className="grid items-start gap-3 transition-[grid-template-columns] duration-700 ease-out xl:grid-cols-[var(--split)]"
+      >
         <section className={cn(card, "flex min-w-0 flex-col p-4 xl:max-h-[calc(100vh-150px)]")}>
           <PanelHead
             title="Trechos down"
@@ -137,7 +147,7 @@ export function NetworkEventsDashboard() {
             <Resolved list={snap.resolved} locs={snap.localities} />
           </div>
         </section>
-        <DwdmPanel snap={snap} now={now} />
+        <DwdmPanel snap={snap} now={now} onShown={setDwdmShown} />
       </div>
       <AnimatePresence>
         {expanded && <TrechosFull snap={snap} now={now} onClose={() => setExpanded(false)} />}
@@ -669,7 +679,7 @@ const SEV_C = "[--sev:var(--sev-l)] dark:[--sev:var(--sev-d)]";
 /* acknowledged = green */
 const ACK_VARS = { "--sev-l": "#16a34a", "--sev-d": "#30d158" } as React.CSSProperties;
 
-function DwdmPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
+function DwdmPanel({ snap, now, onShown }: { snap: NetworkSnapshot; now: number; onShown?: (n: number) => void }) {
   /* "Média" by default: the alarms the team can act on */
   const [filter, setFilter] = useState<ZbxSeverity | "all" | "ack">(3);
   /* optimistic acks (id → ackAt | null) until the next refresh brings them back */
@@ -691,6 +701,7 @@ function DwdmPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
   const open = active.filter((a) => !dwdmAcked(a));
   const acked = active.filter(dwdmAcked);
   const shown = filter === "ack" ? acked : filter === "all" ? open : open.filter((a) => a.severity === filter);
+  useEffect(() => onShown?.(shown.length), [shown.length, onShown]);
   const [sel, setSel] = useState<string | null>(null);
   const ackChip = useRef<HTMLButtonElement>(null);
   const [flights, setFlights] = useState<Flight[]>([]);

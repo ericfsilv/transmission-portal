@@ -139,6 +139,15 @@
 .home-grid { max-width: 1600px; padding-top: 20px; }
 /* desktop: keep clear of the floating dock on the left edge */
 @media (min-width: 768px) { .home-grid { padding-left: 100px; padding-right: 32px; } }
+/* wide screens: demands become a narrow column at the right of the network panels,
+   sticky under the top bar, scrolling on their own */
+@media (min-width: 1280px) {
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 262px; gap: 16px; align-items: start; }
+  .home-grid .home-block + .home-block { margin-top: 0; }
+  .home-side { position: sticky; top: 64px; }
+  .home-side .np-board { padding: 14px 12px; max-height: calc(100vh - 110px); overflow-y: auto; scrollbar-width: thin; }
+  .home-side .np-row { justify-content: center; margin-top: 14px; row-gap: 22px; }
+}
 .home-block + .home-block { margin-top: 36px; }
 
 /* tool grid on the client pages (Amazon Leo, Starlink) */

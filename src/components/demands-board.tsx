@@ -71,7 +71,7 @@ export function DemandsBoard() {
 
       {/* ── the row of pads, with a simple + after the last one ── */}
       <LayoutGroup>
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-8 px-1 pb-2">
+        <div className="np-row mt-6 flex flex-wrap items-center gap-x-6 gap-y-8 px-1 pb-2">
           <AnimatePresence mode="popLayout">
             {shown.map((d) => (
               <DemandPad
