@@ -136,8 +136,10 @@
    DASHBOARD LAYOUT — network events on top, demand notepads below
    (both React islands; tools and clients live in the floating dock)
    ═══════════════════ */
-.home-grid { max-width: 1200px; padding-top: 36px; }
-.home-block + .home-block { margin-top: 44px; }
+.home-grid { max-width: 1600px; padding-top: 20px; }
+/* desktop: keep clear of the floating dock on the left edge */
+@media (min-width: 768px) { .home-grid { padding-left: 100px; padding-right: 32px; } }
+.home-block + .home-block { margin-top: 36px; }
 
 /* tool grid on the client pages (Amazon Leo, Starlink) */
 .home-tools { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }

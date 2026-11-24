@@ -114,37 +114,42 @@ export function NetworkEventsDashboard() {
   const oldest = snap.trechos[0]?.since ?? null;
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* ── segments first ── */}
-      <section className={cn(card, "p-5")}>
-        <PanelHead
-          title="Trechos down"
-          count={down}
-          hint="Zabbix"
-          action={<ExpandButton onClick={() => setExpanded(true)} />}
-        />
-        <TrechoGrid trechos={snap.trechos} locs={snap.localities} now={now} />
-        <Resolved list={snap.resolved} locs={snap.localities} />
-      </section>
-      <AnimatePresence>
-        {expanded && <TrechosFull snap={snap} now={now} onClose={() => setExpanded(false)} />}
-      </AnimatePresence>
-
-      {/* ── DWDM Padtec ── */}
-      <DwdmPanel snap={snap} now={now} />
-
-      {/* ── KPIs ── */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="flex flex-col gap-3">
+      {/* ── KPIs: the whole network at a glance ── */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={<IconRouteOff />} label="Trechos down" value={down} tone={down ? "red" : "ok"} />
         <Kpi icon={<IconWaveSine />} label="Alarmes DWDM Padtec" value={dwdmN} tone={dwdmN ? "red" : "ok"} />
         <Kpi icon={<IconAlertTriangle />} label="Alarmes de infra Padtec" value={padtecN} tone={padtecN ? "orange" : "ok"} />
         <Kpi icon={<IconClockHour4 />} label="Trecho down mais antigo" value={oldest ? fmtDuration(now - Date.parse(oldest)) : "—"} tone="blue" />
       </div>
 
+      {/* ── segments and DWDM side by side (stacked on narrow screens) ── */}
+      <div className="grid items-start gap-3 xl:grid-cols-2">
+        <section className={cn(card, "flex min-w-0 flex-col p-4 xl:max-h-[calc(100vh-150px)]")}>
+          <PanelHead
+            title="Trechos down"
+            count={down}
+            hint="Zabbix"
+            action={<ExpandButton onClick={() => setExpanded(true)} />}
+          />
+          <div className={PANE_SCROLL}>
+            <TrechoGrid trechos={snap.trechos} locs={snap.localities} now={now} />
+            <Resolved list={snap.resolved} locs={snap.localities} />
+          </div>
+        </section>
+        <DwdmPanel snap={snap} now={now} />
+      </div>
+      <AnimatePresence>
+        {expanded && <TrechosFull snap={snap} now={now} onClose={() => setExpanded(false)} />}
+      </AnimatePresence>
+
       <PadtecPanel snap={snap} now={now} />
     </div>
   );
 }
+
+/* the list part of a side-by-side panel scrolls on its own, so both stay in view */
+const PANE_SCROLL = "-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-1 [scrollbar-width:thin]";
 
 function PadtecPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
   const [filter, setFilter] = useState<PadtecCategory | "all">("all");
@@ -159,7 +164,7 @@ function PadtecPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
         ? `Atualizado às ${fmtClock(st.updatedAt)}`
         : "Aguardando a primeira consulta";
   return (
-    <section className={cn(card, "p-5")}>
+    <section className={cn(card, "p-4")}>
       <PanelHead title="Alarmes de infra Padtec" count={all.length} hint="NMS Padtec" />
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {(["all", "energia", "temperatura", "resposta"] as const).map((k) => {
@@ -182,7 +187,7 @@ function PadtecPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
         })}
         <span className={cn("ml-auto text-[11px]", !st.ok || !st.configured ? "text-[#ea580c]" : muted)}>{status}</span>
       </div>
-      <ul className="mt-3 grid gap-2 lg:grid-cols-2">
+      <ul className="mt-3 grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         <AnimatePresence initial={false}>
           {shown.map((a, i) => (
             <AlarmRow key={a.id} al={a} now={now} i={i} />
@@ -665,7 +670,8 @@ const SEV_C = "[--sev:var(--sev-l)] dark:[--sev:var(--sev-d)]";
 const ACK_VARS = { "--sev-l": "#16a34a", "--sev-d": "#30d158" } as React.CSSProperties;
 
 function DwdmPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
-  const [filter, setFilter] = useState<ZbxSeverity | "all" | "ack">("all");
+  /* "Média" by default: the alarms the team can act on */
+  const [filter, setFilter] = useState<ZbxSeverity | "all" | "ack">(3);
   /* optimistic acks (id → ackAt | null) until the next refresh brings them back */
   const [local, setLocal] = useState<Record<string, string | null>>({});
   useEffect(
@@ -711,7 +717,7 @@ function DwdmPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
       ? `Último evento às ${fmtClock(lastReceivedAt)}`
       : `Aguardando eventos do grupo ${group}`;
   return (
-    <section className={cn(card, "p-5")}>
+    <section className={cn(card, "flex min-w-0 flex-col p-4 xl:max-h-[calc(100vh-150px)]")}>
       <PanelHead title="Alarmes DWDM Padtec" count={open.length} hint={`Zabbix · grupo ${group}`} />
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <SevChip active={filter === "all"} onClick={() => setFilter("all")} label="Todos" n={open.length} />
@@ -728,6 +734,7 @@ function DwdmPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
         <SevChip ref={ackChip} bump={bump} ack active={filter === "ack"} onClick={() => setFilter(filter === "ack" ? "all" : "ack")} label="Reconhecidos" n={acked.length} />
         <span className={cn("ml-auto text-[11px]", ok ? muted : "text-[#ea580c]")}>{status}</span>
       </div>
+      <div className={PANE_SCROLL}>
       {shown.length ? (
         <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2.5">
           <AnimatePresence initial={false} mode="popLayout">
@@ -762,6 +769,7 @@ function DwdmPanel({ snap, now }: { snap: NetworkSnapshot; now: number }) {
         </ul>
       )}
       <DwdmResolved list={resolved} />
+      </div>
       {flights.map((f) => (
         <AckFlight
           key={f.id}
