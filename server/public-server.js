@@ -19,6 +19,8 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -32,7 +34,7 @@ const MIME = {
 };
 
 /* always revalidated (see serveStatic) */
-const REVALIDATE = new Set(['.html', '.js', '.css', '.json', '']);
+const REVALIDATE = new Set(['.html', '.js', '.mjs', '.css', '.json', '']);
 
 function proxyToApi(req, res) {
   const proxyReq = http.request(
@@ -81,7 +83,15 @@ function serveStatic(req, res) {
          revalidated, so a deploy shows up on a normal reload — no Ctrl+Shift+R;
          images/fonts can be reused for an hour without asking. */
       const etag = '"' + crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20) + '"';
+      /* TXBOY's neural voice runs ONNX on several threads, which needs SharedArrayBuffer, i.e. a
+         cross-origin isolated page: COOP same-origin + COEP credentialless (the voice model and the
+         phonemizer come from other origins without cookies, which credentialless allows) */
+      const isolate = /^\/(txboy(\/|$)|assets\/txboy\/)/.test(urlPath) ? {
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'credentialless',
+      } : {};
       const headers = {
+        ...isolate,
         'Content-Type': MIME[ext] || 'application/octet-stream',
         'Cache-Control': REVALIDATE.has(ext) ? 'no-cache' : 'public, max-age=3600',
         ETag: etag,

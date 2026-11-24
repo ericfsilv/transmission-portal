@@ -1,12 +1,14 @@
 # Transmission Portal — single container: static site + data API
-# Stage 1 builds the React islands (dock, network events, demands) into assets/react/;
+# Stage 1 builds the React islands (dock, network events, demands) into assets/react/
+# and TXBOY's neural voice (Piper + ONNX Runtime) into assets/txboy/;
 # the runtime stage only installs server/package.json (the Anthropic SDK, for TXBOY).
 FROM node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY tsconfig.json vite.config.mts components.json ./
+COPY tsconfig.json vite.config.mts vite.txboy.mts components.json ./
 COPY src ./src
+COPY txboy/src ./txboy/src
 RUN npm run build
 
 FROM node:22-alpine
@@ -16,6 +18,7 @@ COPY server/package.json server/package-lock.json ./server/
 RUN cd server && npm ci --omit=dev && npm cache clean --force
 COPY . .
 COPY --from=build /src/assets/react ./assets/react
+COPY --from=build /src/assets/txboy ./assets/txboy
 
 ENV PUBLIC_PORT=5454 \
     API_PORT=5455 \
