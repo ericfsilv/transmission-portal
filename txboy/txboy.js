@@ -58,39 +58,136 @@
   var kick = 0;                                   /* system voices: a kick per spoken word */
   function pulse() { kick = 1; }
 
-  /* ── core animation: the 48-bar ring and the heart, per state ── */
-  var BARS = 48, bars = [], eqEl = $('eq');
-  for (var bi = 0; bi < BARS; bi++) { var el = document.createElement('i'); el.style.setProperty('--i', bi); eqEl.appendChild(el); bars.push(el); }
-  var freq = new Uint8Array(128), lv = new Float32Array(BARS);
+  /* ── core: holographic sphere on a canvas ──
+     ~30 rings at random orientations (great circles and smaller "latitude" circles), each cut
+     into glowing segments with ticks, each turning on its own axis while the whole sphere turns;
+     the front is brighter than the back; segments flicker, sparks fly off, a hot core in the
+     middle. One number drives it all: the level (voice loudness / state). */
+  var cv = document.createElement('canvas'); core.insertBefore(cv, core.firstChild);
+  var g = cv.getContext('2d'), W = 0, R = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
+  function fit() { var r = cv.getBoundingClientRect(); W = Math.round(r.width * DPR); cv.width = cv.height = W; R = W * 0.36; }
+  window.addEventListener('resize', fit); fit();
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  var RINGS = [];
+  for (var ri = 0; ri < 30; ri++) {
+    var th = rnd(0, Math.PI * 2), ph = Math.acos(rnd(-1, 1));
+    var n = [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)];
+    var off = ri < 12 ? 0 : rnd(-0.75, 0.75);                      /* great circles + latitude circles */
+    var segs = [], at = rnd(0, 6.28), cnt = 2 + Math.floor(rnd(0, 5));
+    for (var si = 0; si < cnt; si++) { var len = rnd(0.25, 1.6); segs.push([at, len, Math.random() < 0.5]); at += len + rnd(0.15, 0.9); }
+    RINGS.push({ n: n, off: off, rad: Math.sqrt(1 - off * off) * rnd(0.92, 1.06), segs: segs, spin: rnd(-0.6, 0.6), a0: rnd(0, 6.28),
+      w: rnd(0.6, 2.2), bright: rnd(0.45, 1), flick: rnd(0, 6.28) });
+  }
+  /* inner swirl rings (fast) */
+  for (ri = 0; ri < 7; ri++) {
+    th = rnd(0, 6.28); ph = Math.acos(rnd(-1, 1));
+    RINGS.push({ n: [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)], off: 0, rad: rnd(0.18, 0.42),
+      segs: [[0, rnd(1.5, 4), true]], spin: rnd(1.5, 3.5) * (Math.random() < 0.5 ? -1 : 1), a0: rnd(0, 6.28), w: rnd(0.8, 1.8), bright: 1, flick: rnd(0, 6.28), inner: true });
+  }
+  var sparks = [];
+  /* orthonormal basis of a ring plane */
+  function basis(n) {
+    var t = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    var u = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+    var l = Math.hypot(u[0], u[1], u[2]); u = [u[0] / l, u[1] / l, u[2] / l];
+    var v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+    return [u, v];
+  }
+  RINGS.forEach(function (r) { r.b = basis(r.n); });
+  var HUE = { idle: 34, thinking: 30, speaking: 36, listening: 150, error: 355 };
+  var hue = 34, rotY = 0, rotX = 0.35, lvlS = 0, last = 0;
+  var freq = new Uint8Array(128);
+
+  function stateNow() { var c = body.classList; return c.contains('speaking') ? 'speaking' : c.contains('thinking') ? 'thinking' : c.contains('listening') ? 'listening' : c.contains('error') ? 'error' : 'idle'; }
+
   (function frame(now) {
     requestAnimationFrame(frame);
-    var t = now / 1000, st = body.classList, target = new Float32Array(BARS), level = 0, k;
-    if (st.contains('speaking') && analyser && pAudio && !pAudio.paused) {
+    var t = now / 1000, dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    var st = stateNow(), level = 0, k;
+    if (st === 'speaking' && analyser && pAudio && !pAudio.paused) {
       analyser.getByteFrequencyData(freq);
-      for (k = 0; k < BARS; k++) {
-        var f = freq[2 + Math.abs((k % 24) - 12) * 3] / 255;    /* mirrored spectrum around the ring */
-        target[k] = f * f * 1.2; level += f;
-      }
-      level = Math.min(1, level / BARS * 1.8);
-    } else if (st.contains('speaking')) {
-      kick *= 0.9;
-      for (k = 0; k < BARS; k++) target[k] = (0.25 + 0.75 * Math.abs(Math.sin(t * 9 + k * 1.7))) * (0.25 + kick * 0.75);
-      level = 0.2 + kick * 0.6;
-    } else if (st.contains('thinking')) {
-      var head = (t * 30) % BARS;                              /* a comet running around the ring */
-      for (k = 0; k < BARS; k++) { var d = (head - k + BARS) % BARS; target[k] = d < 10 ? (1 - d / 10) * 0.9 : 0.03; }
-      level = 0.15 + 0.1 * Math.sin(t * 8);
-    } else if (st.contains('listening')) {
-      for (k = 0; k < BARS; k++) target[k] = 0.15 + 0.35 * Math.abs(Math.sin(t * 6 + k * 0.9) * Math.sin(t * 2.3 + k * 0.3));
-      level = 0.15;
-    } else {
-      for (k = 0; k < BARS; k++) target[k] = 0.06 + 0.06 * Math.sin(t * 1.5 + k * 0.4);   /* idle: a slow wave */
+      for (k = 2; k < 60; k++) level += freq[k];
+      level = Math.min(1, level / 58 / 255 * 2.2);
+    } else if (st === 'speaking') { kick *= 0.9; level = 0.25 + kick * 0.6; }
+    else if (st === 'thinking') level = 0.35 + 0.15 * Math.sin(t * 7);
+    else if (st === 'listening') level = 0.2 + 0.1 * Math.sin(t * 5);
+    else level = 0.08 + 0.04 * Math.sin(t * 1.3);
+    lvlS += (level - lvlS) * 0.25;
+    hue += ((HUE[st] - hue + 540) % 360 - 180) * 0.08;
+    var speed = st === 'thinking' ? 2.6 : st === 'speaking' ? 1.2 + lvlS : 0.6;
+    rotY += dt * 0.35 * speed; rotX = 0.35 + 0.15 * Math.sin(t * 0.4);
+
+    var cx = W / 2, cy = W / 2, Rr = R * (1 + lvlS * 0.08 + (st === 'thinking' ? 0.02 * Math.sin(t * 9) : 0));
+    var cY = Math.cos(rotY), sY = Math.sin(rotY), cX = Math.cos(rotX), sX = Math.sin(rotX);
+    function proj(p) {                                   /* rotate (Y then X), slight perspective */
+      var x = p[0] * cY + p[2] * sY, z = -p[0] * sY + p[2] * cY, y = p[1];
+      var y2 = y * cX - z * sX, z2 = y * sX + z * cX, f = 1 / (1 - z2 * 0.18);
+      return [cx + x * Rr * f, cy + y2 * Rr * f, z2];
     }
-    for (k = 0; k < BARS; k++) {
-      lv[k] += (target[k] - lv[k]) * 0.35;
-      bars[k].style.setProperty('--v', lv[k].toFixed(3));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W);
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+
+    /* glow behind */
+    var gl = g.createRadialGradient(cx, cy, 0, cx, cy, Rr * 1.25);
+    gl.addColorStop(0, 'hsla(' + hue + ',100%,60%,' + (0.18 + lvlS * 0.25) + ')');
+    gl.addColorStop(0.55, 'hsla(' + hue + ',100%,50%,' + (0.06 + lvlS * 0.08) + ')');
+    gl.addColorStop(1, 'hsla(' + hue + ',100%,50%,0)');
+    g.fillStyle = gl; g.fillRect(0, 0, W, W);
+
+    RINGS.forEach(function (r) {
+      var ang = r.a0 + t * r.spin * speed * (r.inner ? 1 : 0.4), u = r.b[0], v = r.b[1];
+      var fl = 0.75 + 0.25 * Math.sin(t * 13 + r.flick) * Math.sin(t * 5.3 + r.flick * 2);
+      if (Math.random() < 0.015 + lvlS * 0.03) fl *= 0.2;                       /* glitch blink */
+      r.segs.forEach(function (sg) {
+        var steps = Math.max(6, Math.round(sg[1] * 14)), pts = [];
+        for (var i = 0; i <= steps; i++) {
+          var a = ang + sg[0] + sg[1] * i / steps, ca = Math.cos(a) * r.rad, sa = Math.sin(a) * r.rad;
+          pts.push(proj([r.n[0] * r.off + u[0] * ca + v[0] * sa, r.n[1] * r.off + u[1] * ca + v[1] * sa, r.n[2] * r.off + u[2] * ca + v[2] * sa]));
+        }
+        var z = pts[Math.floor(steps / 2)][2], depth = 0.35 + 0.65 * (z + 1) / 2;   /* front brighter */
+        var alpha = r.bright * depth * fl * (0.8 + lvlS * 0.9);
+        for (var pass = 0; pass < 2; pass++) {                                     /* wide soft + thin bright */
+          g.beginPath();
+          pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+          g.lineWidth = (pass ? r.w : r.w * 4.5) * DPR;
+          g.strokeStyle = pass ? 'hsla(' + hue + ',100%,' + (68 + depth * 20) + '%,' + Math.min(1, alpha) + ')'
+                               : 'hsla(' + hue + ',100%,55%,' + Math.min(1, alpha * 0.16) + ')';
+          g.stroke();
+        }
+        if (sg[2] && !r.inner) {                                                   /* ticks across the segment */
+          g.beginPath();
+          for (var j = 1; j < steps; j += 2) {
+            var p = pts[j], q = pts[j + 1] || pts[j - 1], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, s2 = 4 * DPR * (0.6 + depth);
+            g.moveTo(p[0] - dy / L * s2, p[1] + dx / L * s2); g.lineTo(p[0] + dy / L * s2, p[1] - dx / L * s2);
+          }
+          g.lineWidth = 0.8 * DPR; g.strokeStyle = 'hsla(' + hue + ',100%,75%,' + Math.min(1, alpha * 0.7) + ')'; g.stroke();
+        }
+      });
+    });
+
+    /* sparks: thrown off the surface, more when louder */
+    var emit = (st === 'idle' ? 0.3 : 1) * (0.6 + lvlS * 6);
+    for (k = 0; k < emit; k++) if (Math.random() < emit - k) {
+      th = rnd(0, 6.28); ph = Math.acos(rnd(-1, 1));
+      var d = [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)];
+      sparks.push({ p: d, v: rnd(0.15, 0.6), life: 1 });
     }
-    core.style.setProperty('--lvl', level.toFixed(3));
+    sparks = sparks.filter(function (sp) { return sp.life > 0; }).slice(-220);
+    sparks.forEach(function (sp) {
+      sp.life -= dt * 1.4; var rr = 1 + (1 - sp.life) * sp.v;
+      var a = proj([sp.p[0] * rr, sp.p[1] * rr, sp.p[2] * rr]), b = proj([sp.p[0] * (rr - 0.06), sp.p[1] * (rr - 0.06), sp.p[2] * (rr - 0.06)]);
+      g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(a[0], a[1]);
+      g.lineWidth = 1.2 * DPR; g.strokeStyle = 'hsla(' + hue + ',100%,75%,' + (sp.life * 0.8) + ')'; g.stroke();
+    });
+
+    /* hot core */
+    var cr = Rr * (0.13 + lvlS * 0.08);
+    var hc = g.createRadialGradient(cx, cy, 0, cx, cy, cr * 2.6);
+    hc.addColorStop(0, 'hsla(' + hue + ',100%,96%,0.95)');
+    hc.addColorStop(0.3, 'hsla(' + hue + ',100%,70%,0.6)');
+    hc.addColorStop(1, 'hsla(' + hue + ',100%,50%,0)');
+    g.fillStyle = hc; g.beginPath(); g.arc(cx, cy, cr * 2.6, 0, 6.29); g.fill();
+    g.globalCompositeOperation = 'source-over';
   })(0);
   function stop() {
     speakingId++;
