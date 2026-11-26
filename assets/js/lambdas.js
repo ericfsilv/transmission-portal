@@ -277,7 +277,8 @@ function lmbDrawAll() {
       e.tooltip.setContent('<b>' + lmbSectionName(sec) + '</b>' + (via.length ? '<br>via ' + via.join(', ') : '')
         + '<br>' + esc(lmbLinkSub(l)) + prot + '<br>' + n + (n === 1 ? ' canal' : ' canais'));
     });
-    lmbLinkLayers[l.id] = { line: line, hit: hit, pts: pts, start: a.id, offset: off, roadKm: road ? road.km : null };
+    lmbLinkLayers[l.id] = { line: line, hit: hit, pts: pts, start: a.id, offset: off,
+                            roadKm: road ? road.km : null, fiber: !!(road && road.src === 'kmz') };
   });
 
   NET_SITES.forEach(function(s0) {
@@ -825,9 +826,10 @@ function lmbLinkHtml(id) {
       + lmbRoleIcon(sid) + '<b>' + sid + '</b><span>' + esc(lmbSite(sid).city) + '</span><em>' + lmbRoleLabel(sid) + '</em></button>';
     if (i < sec.links.length) {
       var sl = lmbLink(sec.links[i]);
-      var rk   = lmbLinkLayers[sl.id] && lmbLinkLayers[sl.id].roadKm;
+      var lay  = lmbLinkLayers[sl.id], rk = lay && lay.roadKm;
       var meta = [sl.provider, sl.circuit, sl.label,
-                  sl.km ? String(sl.km).replace('.', ',') + ' km' : (rk ? '~' + Math.round(rk) + ' km por rodovia' : '')]
+                  sl.km ? String(sl.km).replace('.', ',') + ' km'
+                        : (rk ? '~' + Math.round(rk) + (lay.fiber ? ' km de cabo (KMZ)' : ' km por rodovia') : '')]
                  .filter(Boolean).join(' · ');
       var sib  = NET_LINKS.filter(function(x) { return x.id !== sl.id && [x.a, x.b].sort().join('|') === [sl.a, sl.b].sort().join('|'); });
       if (sib.length) meta += ' · proteção: ' + sib.map(function(x) { return x.provider || x.label || 'outra rota'; }).join(', ');

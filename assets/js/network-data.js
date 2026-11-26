@@ -1,88 +1,109 @@
 /* ═══════════════════════════════
    NETWORK TOPOLOGY — DWDM sites & spans
-   Transcribed from the vendor NMS maps (Infinera, Padtec, Ciena).
+   Transcribed from the vendor NMS maps (Infinera, Padtec, Ciena) and
+   checked against the "Tely DWDM Network" KMZ (v4), which also brought the
+   third-party channels.
    role: 'roadm' | 'terminal' | 'ola' (from the NMS icons / team input).
-   Coordinates are the site's city; `approx: true` marks sites whose
-   city was inferred from the site code — drag them into place on the
-   map ("Ajustar posições") and the new position is saved server-side.
+   Coordinates come from the KMZ POPs / fiber ends (OLAs sit on the fiber);
+   `approx: true` marks sites whose city was inferred from the site code —
+   drag them into place on the map ("Ajustar posições") and the new position
+   is saved server-side.
    ═══════════════════════════════ */
 
+/* terceiros = capacity bought from another carrier: the carrier goes in the link's `provider` */
 var NET_VENDORS = {
-  infinera: { label: 'Infinera', color: '#2563eb' },
-  padtec:   { label: 'Padtec',   color: '#f97316' },
-  ciena:    { label: 'Ciena',    color: '#dc2626' }
+  infinera:  { label: 'Infinera',  color: '#2563eb' },
+  padtec:    { label: 'Padtec',    color: '#f97316' },
+  ciena:     { label: 'Ciena',     color: '#dc2626' },
+  terceiros: { label: 'Terceiros', color: '#7c3aed' }
 };
 
 var NET_SITES = [
   /* ── Nordeste — Infinera backbone ── */
-  { id: 'CE-FLA-A01', city: 'Fortaleza',            uf: 'CE', role: 'terminal', lat: -3.7319,  lng: -38.5267 },
-  { id: 'CE-BBB-A01', city: 'Beberibe',             uf: 'CE', role: 'ola', lat: -4.1797,  lng: -38.1306, approx: true },
-  { id: 'CE-ACA-A01', city: 'Aracati',              uf: 'CE', role: 'ola', lat: -4.5617,  lng: -37.7697 },
-  { id: 'RN-MRO-A01', city: 'Mossoró',         uf: 'RN', role: 'terminal', lat: -5.1878,  lng: -37.3441 },
-  { id: 'RN-ACU-A01', city: 'Açu',             uf: 'RN', role: 'terminal', lat: -5.5767,  lng: -36.9142 },
-  { id: 'RN-CIC-A02', city: 'Caicó',           uf: 'RN', role: 'terminal', lat: -6.4583,  lng: -37.0978, approx: true },
-  { id: 'PB-SLZ-A01', city: 'Santa Luzia',          uf: 'PB', role: 'terminal', lat: -6.8719,  lng: -36.9189, approx: true },
-  { id: 'PB-SOD-A01', city: 'Soledade',             uf: 'PB', role: 'ola', lat: -7.0578,  lng: -36.3628 },
-  { id: 'PB-CGE-A01', city: 'Campina Grande',       uf: 'PB', role: 'terminal', lat: -7.2306,  lng: -35.8811 },
-  { id: 'PE-CRU-A03', city: 'Caruaru',              uf: 'PE', role: 'terminal', lat: -8.2836,  lng: -35.9761 },
-  { id: 'PE-GUS-A01', city: 'Garanhuns',            uf: 'PE', role: 'terminal', lat: -8.8903,  lng: -36.4928 },
-  { id: 'PE-QPA-A01', city: 'Quipapá',         uf: 'PE', role: 'terminal', lat: -8.8278,  lng: -36.0114, approx: true },
-  { id: 'AL-AIR-A01', city: 'Arapiraca',            uf: 'AL', role: 'terminal', lat: -9.7525,  lng: -36.6611, approx: true },
-  { id: 'AL-MCO-A01', city: 'Maceió',          uf: 'AL', role: 'terminal', lat: -9.6658,  lng: -35.7353 },
-  { id: 'AL-OUB-A01', city: 'Ouro Branco',          uf: 'AL', role: 'ola', lat: -9.1589,  lng: -37.3558, approx: true },
-  { id: 'BA-PAF-A01', city: 'Paulo Afonso',         uf: 'BA', role: 'terminal', lat: -9.4064,  lng: -38.2147 },
-  { id: 'BA-JRO-A01', city: 'Jeremoabo',            uf: 'BA', role: 'ola', lat: -10.0686, lng: -38.3472 },
-  { id: 'BA-RBP-A01', city: 'Ribeira do Pombal',    uf: 'BA', role: 'ola', lat: -10.8339, lng: -38.5358 },
-  { id: 'BA-SEH-A01', city: 'Serrinha',             uf: 'BA', role: 'ola', lat: -11.6644, lng: -39.0075, approx: true },
-  { id: 'BA-FSA-A01', city: 'Feira de Santana',     uf: 'BA', role: 'terminal', lat: -12.2664, lng: -38.9663 },
-  { id: 'BA-SDR-A01', city: 'Salvador',             uf: 'BA', role: 'terminal', lat: -12.9714, lng: -38.5014 },
-  { id: 'CE-JNE-A01', city: 'Juazeiro do Norte',    uf: 'CE', role: 'terminal', lat: -7.2131,  lng: -39.3151 },
-  { id: 'CE-LVM-A01', city: 'Lavras da Mangabeira', uf: 'CE', role: 'ola', lat: -6.7536,  lng: -38.9644 },
-  { id: 'PB-SZA-A01', city: 'Sousa',                uf: 'PB', role: 'terminal', lat: -6.7597,  lng: -38.2311 },
+  { id: 'CE-FLA-A01', city: 'Fortaleza',            uf: 'CE', role: 'terminal', lat: -3.75287, lng: -38.52838 },
+  { id: 'CE-BBB-A01', city: 'Beberibe',             uf: 'CE', role: 'ola', lat: -4.18692, lng: -38.13582 },
+  { id: 'CE-ACA-A01', city: 'Aracati',              uf: 'CE', role: 'ola', lat: -4.57404, lng: -37.76360 },
+  { id: 'RN-MRO-A01', city: 'Mossoró',         uf: 'RN', role: 'terminal', lat: -5.15113, lng: -37.34781 },
+  { id: 'RN-ACU-A01', city: 'Açu',             uf: 'RN', role: 'terminal', lat: -5.57635, lng: -36.91907 },
+  { id: 'RN-CIC-A02', city: 'Caicó',           uf: 'RN', role: 'terminal', lat: -6.46220, lng: -37.09435 },
+  { id: 'PB-SLZ-A01', city: 'Santa Luzia',          uf: 'PB', role: 'terminal', lat: -6.87620, lng: -36.93357 },
+  { id: 'PB-SOD-A01', city: 'Soledade',             uf: 'PB', role: 'ola', lat: -7.06653, lng: -36.36016 },
+  { id: 'PB-CGE-A01', city: 'Campina Grande',       uf: 'PB', role: 'terminal', lat: -7.21783, lng: -35.88350 },
+  { id: 'PE-CRU-A03', city: 'Caruaru',              uf: 'PE', role: 'terminal', lat: -8.29999, lng: -35.97484 },
+  { id: 'PE-GUS-A01', city: 'Garanhuns',            uf: 'PE', role: 'terminal', lat: -8.88250, lng: -36.49750 },
+  { id: 'PE-QPA-A01', city: 'Quipapá',         uf: 'PE', role: 'terminal', lat: -8.81260, lng: -36.01240 },
+  { id: 'AL-AIR-A01', city: 'Arapiraca',            uf: 'AL', role: 'terminal', lat: -9.74744, lng: -36.65568 },
+  { id: 'AL-MCO-A01', city: 'Maceió',          uf: 'AL', role: 'terminal', lat: -9.64984, lng: -35.70895 },
+  { id: 'AL-OUB-A01', city: 'Ouro Branco',          uf: 'AL', role: 'ola', lat: -9.14329, lng: -37.35190 },
+  { id: 'BA-PAF-A01', city: 'Paulo Afonso',         uf: 'BA', role: 'terminal', lat: -9.43440, lng: -38.20120 },
+  { id: 'BA-JRO-A01', city: 'Jeremoabo',            uf: 'BA', role: 'ola', lat: -10.06836, lng: -38.34232 },
+  { id: 'BA-RBP-A01', city: 'Ribeira do Pombal',    uf: 'BA', role: 'ola', lat: -10.82409, lng: -38.54402 },
+  { id: 'BA-SEH-A01', city: 'Serrinha',             uf: 'BA', role: 'ola', lat: -11.66501, lng: -39.00074 },
+  { id: 'BA-FSA-A01', city: 'Feira de Santana',     uf: 'BA', role: 'terminal', lat: -12.24142, lng: -38.94845 },
+  { id: 'BA-SDR-A01', city: 'Salvador',             uf: 'BA', role: 'terminal', lat: -12.98803, lng: -38.46670 },
+  { id: 'CE-JNE-A01', city: 'Juazeiro do Norte',    uf: 'CE', role: 'terminal', lat: -7.22814, lng: -39.31154 },
+  { id: 'CE-LVM-A01', city: 'Lavras da Mangabeira', uf: 'CE', role: 'ola', lat: -6.75340, lng: -38.97787 },
+  { id: 'PB-SZA-A01', city: 'Sousa',                uf: 'PB', role: 'terminal', lat: -6.77165, lng: -38.23571 },
   { id: 'PB-SBTP-A01', city: 'São Bentinho',   uf: 'PB', role: 'ola', lat: -6.8958,  lng: -37.7253 },
 
   /* ── Ceará interior — Padtec ── */
-  { id: 'CE-FLA-A04', city: 'Fortaleza (V.Tal)',    uf: 'CE', role: 'terminal', lat: -3.7600,  lng: -38.4900 },
-  { id: 'CE-PJS-A01', city: 'Pacajus',              uf: 'CE', role: 'ola', lat: -4.1728,  lng: -38.4606 },
+  { id: 'CE-FLA-A04', city: 'Fortaleza (V.Tal)',    uf: 'CE', role: 'terminal', lat: -3.73476, lng: -38.45789 },
+  { id: 'CE-PJS-A01', city: 'Pacajus',              uf: 'CE', role: 'ola', lat: -4.17838, lng: -38.49171 },
   { id: 'CE-OCR-A01', city: 'Ocara',                uf: 'CE', role: 'terminal', lat: -4.4908,  lng: -38.5967 },
-  { id: 'CE-MVA-A01', city: 'Morada Nova',          uf: 'CE', role: 'terminal', lat: -5.1067,  lng: -38.3725 },
-  { id: 'CE-JGE-A01', city: 'Jaguaribe',            uf: 'CE', role: 'terminal', lat: -5.8906,  lng: -38.6219 },
-  { id: 'CE-JAG-A01', city: 'Jaguaretama',          uf: 'CE', role: 'terminal', lat: -5.6053,  lng: -38.7672 },
-  { id: 'RN-PFR-A01', city: 'Pau dos Ferros',       uf: 'RN', role: 'terminal', lat: -6.1092,  lng: -38.2044 },
+  { id: 'CE-MVA-A01', city: 'Morada Nova',          uf: 'CE', role: 'terminal', lat: -5.10441, lng: -38.36945 },
+  { id: 'CE-JGE-A01', city: 'Jaguaribe',            uf: 'CE', role: 'terminal', lat: -5.90550, lng: -38.62426 },
+  { id: 'CE-JAG-A01', city: 'Jaguaretama',          uf: 'CE', role: 'terminal', lat: -5.59747, lng: -38.75646 },
+  { id: 'RN-PFR-A01', city: 'Pau dos Ferros',       uf: 'RN', role: 'terminal', lat: -6.11297, lng: -38.20447 },
 
   /* ── Sudeste — Padtec (MG x RJ) ── */
-  { id: 'MG-CEM-A01', city: 'Contagem',             uf: 'MG', role: 'roadm', lat: -19.9317, lng: -44.0536 },
-  { id: 'MG-IIE-A01', city: 'Ibirité',         uf: 'MG', role: 'ola', lat: -20.0219, lng: -44.0589 },
-  { id: 'MG-SUW-A01', city: 'São Brás do Suaçuí', uf: 'MG', role: 'ola', lat: -20.6247, lng: -43.9514 },
-  { id: 'MG-JZF-A01', city: 'Juiz de Fora',         uf: 'MG', role: 'roadm', lat: -21.7642, lng: -43.3503 },
-  { id: 'RJ-DQX-A01', city: 'Duque de Caxias',      uf: 'RJ', role: 'roadm', lat: -22.7858, lng: -43.3117 },
+  { id: 'MG-CEM-A01', city: 'Contagem',             uf: 'MG', role: 'roadm', lat: -19.93039, lng: -44.06145 },
+  { id: 'MG-IIE-A01', city: 'Ibirité',         uf: 'MG', role: 'ola', lat: -20.00687, lng: -44.12286 },
+  { id: 'MG-SUW-A01', city: 'São Brás do Suaçuí', uf: 'MG', role: 'ola', lat: -20.62052, lng: -43.93224 },
+  { id: 'MG-JZF-A01', city: 'Juiz de Fora',         uf: 'MG', role: 'roadm', lat: -21.71349, lng: -43.49073 },
+  { id: 'RJ-DQX-A01', city: 'Duque de Caxias',      uf: 'RJ', role: 'roadm', lat: -22.69727, lng: -43.27366 },
 
   /* ── Sudeste — Ciena (SP x RJ) ── */
-  { id: 'SP-LNA-A01', city: 'Lorena',               uf: 'SP', role: 'ola', lat: -22.7311, lng: -45.1247 },
-  { id: 'SP-SJC-A01', city: 'São José dos Campos', uf: 'SP', role: 'ola', lat: -23.1794, lng: -45.8869 },
-  { id: 'SP-MCZ-A01', city: 'Mogi das Cruzes',      uf: 'SP', role: 'ola', lat: -23.5228, lng: -46.1878 },
-  { id: 'SP-SPO-A02', city: 'São Paulo (PIAF)', uf: 'SP', role: 'terminal', lat: -23.5505, lng: -46.6333, approx: true },
-  { id: 'SP-SPB-A01', city: 'Santana de Parnaíba (Equinix SP3)', uf: 'SP', role: 'roadm', lat: -23.4663, lng: -46.8633,
+  { id: 'SP-LNA-A01', city: 'Lorena',               uf: 'SP', role: 'ola', lat: -22.79232, lng: -45.08736 },
+  { id: 'SP-SJC-A01', city: 'São José dos Campos', uf: 'SP', role: 'ola', lat: -23.20088, lng: -45.78524 },
+  { id: 'SP-MCZ-A01', city: 'Mogi das Cruzes',      uf: 'SP', role: 'ola', lat: -23.50828, lng: -46.19828 },
+  { id: 'SP-SPO-A02', city: 'São Paulo (PIAF)', uf: 'SP', role: 'terminal', lat: -23.59963, lng: -46.67787 },
+  { id: 'SP-SPB-A01', city: 'Santana de Parnaíba (Equinix SP3)', uf: 'SP', role: 'roadm', lat: -23.46624, lng: -46.86328,
     addr: 'Av. Marcos Penteado de Ulhôa Rodrigues, 249 - Santana de Parnaíba/SP' },
   /* ── São Paulo — Padtec ring (Mega Telecom circuits) ── */
-  { id: 'SP-SPO-A01', city: 'São Paulo (Eletronet)', uf: 'SP', role: 'roadm', lat: -23.6320, lng: -46.7141,
+  { id: 'SP-SPO-A01', city: 'São Paulo (Eletronet)', uf: 'SP', role: 'roadm', lat: -23.63243, lng: -46.71224,
     addr: 'Av. Alfredo Egídio de Souza Aranha, 100 - Vila Cruzeiro, São Paulo/SP - 04726-170' },
-  { id: 'SP-BRE-A02', city: 'Barueri (Equinix SP4)', uf: 'SP', role: 'roadm', lat: -23.4967, lng: -46.8299,
+  { id: 'SP-BRE-A02', city: 'Barueri (Equinix SP4)', uf: 'SP', role: 'roadm', lat: -23.49392, lng: -46.80979,
     addr: 'Av. Ceci, 1900 - Tamboré, Barueri/SP - 06460-120' },
-  { id: 'SP-BRE-A01', city: 'Barueri (Equinix SP2)', uf: 'SP', role: 'roadm', lat: -23.5026, lng: -46.8271,
+  { id: 'SP-BRE-A01', city: 'Barueri (Equinix SP2)', uf: 'SP', role: 'roadm', lat: -23.50258, lng: -46.82711,
     addr: 'Alameda Araguaia, 3641 - Tamboré, Barueri/SP - 06455-000' },
-  { id: 'SP-COA-A01', city: 'Cotia (Cirion SAO1)', uf: 'SP', role: 'roadm', lat: -23.5960, lng: -46.8512,
+  { id: 'SP-COA-A01', city: 'Cotia (Cirion SAO1)', uf: 'SP', role: 'roadm', lat: -23.59785, lng: -46.84879,
     addr: 'Av. Eid Mansur, 666 (Rod. Raposo Tavares, km 25) - Cotia/SP - 06708-070' },
 
-  { id: 'RJ-BMA-A01', city: 'Barra Mansa',          uf: 'RJ', role: 'ola', lat: -22.5442, lng: -44.1714 },
-  { id: 'RJ-RJO-A01', city: 'Rio de Janeiro (Equinix RJ2)', uf: 'RJ', role: 'terminal', lat: -22.8733, lng: -43.2754,
+  { id: 'RJ-BMA-A01', city: 'Barra Mansa',          uf: 'RJ', role: 'ola', lat: -22.59022, lng: -44.17057 },
+  { id: 'RJ-RJO-A01', city: 'Rio de Janeiro (Equinix RJ2)', uf: 'RJ', role: 'terminal', lat: -22.87131, lng: -43.27286,
     addr: 'Estr. Adhemar Bebiano, 1380 - Del Castilho, Rio de Janeiro/RJ' },
-  { id: 'RJ-RJO-A02', city: 'Rio de Janeiro (V.Tal Vargem Pequena)', uf: 'RJ', role: 'terminal', lat: -22.9921, lng: -43.4464,
+  { id: 'RJ-RJO-A02', city: 'Rio de Janeiro (V.Tal Vargem Pequena)', uf: 'RJ', role: 'terminal', lat: -22.99115, lng: -43.44525,
     addr: 'Estr. dos Bandeirantes, 12742 - Vargem Pequena, Rio de Janeiro/RJ - 22783-112' },
   { id: 'RJ-RJO-A03', city: 'Rio de Janeiro (Cirion CTL)', uf: 'RJ', role: 'terminal', lat: -22.9026, lng: -43.213,
     addr: 'Av. Pedro II, 329 - São Cristóvão, Rio de Janeiro/RJ - 20941-070' },
   { id: 'RJ-RJO-A04', city: 'São João de Meriti (Scala)', uf: 'RJ', role: 'terminal', lat: -22.798, lng: -43.3572,
-    addr: 'Rod. Pres. Dutra, 4656 - Venda Velha, São João de Meriti/RJ' }
+    addr: 'Rod. Pres. Dutra, 4656 - Venda Velha, São João de Meriti/RJ' },
+
+  /* ── Nordeste — Padtec (Campina Grande x João Pessoa x Recife) ── */
+  { id: 'PB-JPA-A01', city: 'João Pessoa',          uf: 'PB', role: 'terminal', lat: -7.11571, lng: -34.87974 },
+  { id: 'PE-RCE-A01', city: 'Recife',               uf: 'PE', role: 'terminal', lat: -8.11555, lng: -34.90712 },
+
+  /* ── Terceiros — POPs onde terminam os canais de outras operadoras (KMZ "3rd Party Channels") ── */
+  { id: 'SE-AJU-A01', city: 'Aracaju',              uf: 'SE', role: 'terminal', lat: -10.91624, lng: -37.04941 },
+  { id: 'PE-SGI-A01', city: 'Salgueiro',            uf: 'PE', role: 'terminal', lat: -8.05816, lng: -39.13538 },
+  { id: 'PE-PTA-A01', city: 'Petrolina',            uf: 'PE', role: 'terminal', lat: -9.39594, lng: -40.48865 },
+  { id: 'RN-NTL-A01', city: 'Natal',                uf: 'RN', role: 'terminal', lat: -5.78971, lng: -35.20234 },
+  { id: 'AL-DGA-A01', city: 'Delmiro Gouveia (TIM)', uf: 'AL', role: 'terminal', lat: -9.40633, lng: -38.18797 },
+  { id: 'BA-SDR-A05', city: 'Salvador (TIM ESU)',   uf: 'BA', role: 'terminal', lat: -12.96771, lng: -38.50971 },
+  { id: 'CE-FLA-A08', city: 'Fortaleza (TIM BST)',  uf: 'CE', role: 'terminal', lat: -3.74626, lng: -38.51001 },
+  /* no site code in the KMZ for these two — ids named after the POP */
+  { id: 'BA-TELXIUS-SDR',  city: 'Salvador (CLS Telxius)',       uf: 'BA', role: 'terminal', lat: -12.93273, lng: -38.32872 },
+  { id: 'MG-TIM-FLORESTA', city: 'Belo Horizonte (TIM Floresta)', uf: 'MG', role: 'terminal', lat: -19.9196, lng: -43.93055 }
 ];
 
 /* provider = fiber owner, circuit = provider's designator, km = span length (when known from the NMS map) */
@@ -151,7 +172,33 @@ var NET_LINKS = [
   { id: 'cie-rjo1-rjo2-claro', vendor: 'ciena', a: 'RJ-RJO-A01', b: 'RJ-RJO-A02', provider: 'Claro', km: 57.3 },
   { id: 'cie-rjo1-rjo2-algar', vendor: 'ciena', a: 'RJ-RJO-A01', b: 'RJ-RJO-A02', provider: 'Algar', km: 52.8 },
   { id: 'cie-rjo3-rjo4-a',    vendor: 'ciena', a: 'RJ-RJO-A03', b: 'RJ-RJO-A04', label: 'Rota 1' },
-  { id: 'cie-rjo3-rjo4-b',    vendor: 'ciena', a: 'RJ-RJO-A03', b: 'RJ-RJO-A04', label: 'Rota 2' }
+  { id: 'cie-rjo3-rjo4-b',    vendor: 'ciena', a: 'RJ-RJO-A03', b: 'RJ-RJO-A04', label: 'Rota 2' },
+
+  /* Padtec — Campina Grande x João Pessoa x Recife */
+  { id: 'pad-cge-jpa', vendor: 'padtec', a: 'PB-CGE-A01', b: 'PB-JPA-A01' },
+  { id: 'pad-jpa-rce', vendor: 'padtec', a: 'PB-JPA-A01', b: 'PE-RCE-A01' },
+
+  /* Terceiros — provider = operadora dona do canal */
+  { id: 'ter-air-mco-vivo',  vendor: 'terceiros', a: 'AL-AIR-A01', b: 'AL-MCO-A01', provider: 'Vivo' },
+  { id: 'ter-air-aju-vcnet', vendor: 'terceiros', a: 'AL-AIR-A01', b: 'SE-AJU-A01', provider: 'VCNET' },
+  { id: 'ter-air-aju-1tel',  vendor: 'terceiros', a: 'AL-AIR-A01', b: 'SE-AJU-A01', provider: '1TELECOM' },
+  { id: 'ter-aju-sdr-vcnet', vendor: 'terceiros', a: 'SE-AJU-A01', b: 'BA-SDR-A01', provider: 'VCNET' },
+  { id: 'ter-aju-sdr-2',     vendor: 'terceiros', a: 'SE-AJU-A01', b: 'BA-SDR-A01', label: 'operadora a confirmar' },
+  { id: 'ter-fla8-dga-tim',  vendor: 'terceiros', a: 'CE-FLA-A08', b: 'AL-DGA-A01', provider: 'TIM', label: 'OPGW Paulo Afonso – Fortaleza' },
+  { id: 'ter-dga-sdr5-tim',  vendor: 'terceiros', a: 'AL-DGA-A01', b: 'BA-SDR-A05', provider: 'TIM' },
+  { id: 'ter-sdr5-bhe-tim',  vendor: 'terceiros', a: 'BA-SDR-A05', b: 'MG-TIM-FLORESTA', provider: 'TIM' },
+  { id: 'ter-cem-bhe-tim-1', vendor: 'terceiros', a: 'MG-CEM-A01', b: 'MG-TIM-FLORESTA', provider: 'TIM', label: 'Rota 1' },
+  { id: 'ter-cem-bhe-tim-2', vendor: 'terceiros', a: 'MG-CEM-A01', b: 'MG-TIM-FLORESTA', provider: 'TIM', label: 'Rota 2' },
+  { id: 'ter-sdr-telxius-1', vendor: 'terceiros', a: 'BA-SDR-A01', b: 'BA-TELXIUS-SDR', provider: 'Softdados', label: 'Rota 1' },
+  { id: 'ter-sdr-telxius-2', vendor: 'terceiros', a: 'BA-SDR-A01', b: 'BA-TELXIUS-SDR', provider: 'Softdados', label: 'Rota 2' },
+  { id: 'ter-sgi-pta-atel',  vendor: 'terceiros', a: 'PE-SGI-A01', b: 'PE-PTA-A01', provider: 'ATEL' },
+  { id: 'ter-paf-pta-atel',  vendor: 'terceiros', a: 'BA-PAF-A01', b: 'PE-PTA-A01', provider: 'ATEL' },
+  { id: 'ter-jne-sgi-giga',  vendor: 'terceiros', a: 'CE-JNE-A01', b: 'PE-SGI-A01', provider: 'GIGA' },
+  { id: 'ter-fla4-cge-giga', vendor: 'terceiros', a: 'CE-FLA-A04', b: 'PB-CGE-A01', provider: 'GIGA', label: 'ferrovia' },
+  { id: 'ter-rce-cru-1tel',  vendor: 'terceiros', a: 'PE-RCE-A01', b: 'PE-CRU-A03', provider: '1TELECOM' },
+  { id: 'ter-cru-sgi-1tel',  vendor: 'terceiros', a: 'PE-CRU-A03', b: 'PE-SGI-A01', provider: '1TELECOM' },
+  { id: 'ter-ntl-jpa-1tel',  vendor: 'terceiros', a: 'RN-NTL-A01', b: 'PB-JPA-A01', provider: '1TELECOM' },
+  { id: 'ter-fla-ntl-1tel',  vendor: 'terceiros', a: 'CE-FLA-A01', b: 'RN-NTL-A01', provider: '1TELECOM' }
 ];
 
 /* who to call when a provider's span goes down (shown on the section panel) */

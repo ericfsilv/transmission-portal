@@ -2,6 +2,8 @@
    pair of sites joined by a span. Re-run from the portal root after changing
    NET_SITES / NET_LINKS:  node tools/build-routes.js
    Needs internet access to router.project-osrm.org (works from the VPS).
+   Spans traced in the KMZ have their real fiber path in assets/js/network-fiber.js, which is
+   loaded after this file and overrides these road drawings — this script never touches it.
 
    Protected spans (2+ fibers between the same sites) get physically diverse drawings:
    the first fiber uses the main road route (key "A|B"), each extra fiber uses the
