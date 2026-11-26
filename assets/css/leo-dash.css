@@ -304,3 +304,47 @@
 .ldb-zoom-reset:hover { border-color: #0649fc; }
 [data-theme="dark"] .ldb-rxm-chart .zsel { fill: rgba(107, 147, 255, .18); stroke: rgba(107, 147, 255, .7); }
 [data-theme="dark"] .ldb-zoom-reset { background: #2c2c2e; color: #8fb0ff; }
+
+/* ── lambda view: map of both spans + ordered hops of each lambda ── */
+.ldb-lam-card {
+  background: var(--white); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.ldb-lam-map { min-height: 560px; background: #e9e9ee; z-index: 0; }
+.ldb-lam-spans { border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+.ldb-lam-span { padding: 14px 18px 16px; border-left: 4px solid var(--c); cursor: pointer; transition: background .15s; }
+.ldb-lam-span + .ldb-lam-span { border-top: 1px solid var(--border); }
+.ldb-lam-span:hover { background: rgba(109, 40, 217, .035); }
+.ldb-lam-sh { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ldb-lam-sh .ldb-c-title code { margin-left: 8px; }
+.ldb-lam-km { font-size: 15px; font-weight: 700; color: var(--text); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ldb-lam-km small { display: block; font-size: 10.5px; font-weight: 500; color: var(--light); }
+
+.ldb-lam-hops { list-style: none; margin: 12px 0 0; padding: 0; }
+.ldb-lam-hops li { position: relative; padding: 3px 0 3px 22px; font-size: 12.5px; line-height: 1.35; color: var(--text); }
+.ldb-lam-hops li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--c); opacity: .35; }
+.ldb-lam-hops li:first-child::before { top: 50%; }
+.ldb-lam-hops li:last-child::before { bottom: 50%; }
+.ldb-lam-hops li.hop i {
+  position: absolute; left: 2px; top: 50%; width: 10px; height: 10px; margin-top: -5px; box-sizing: border-box;
+  border-radius: 50%; background: var(--white); border: 2px solid var(--c);
+}
+.ldb-lam-hops li.site i, .ldb-lam-hops li.dc i { background: var(--c); }
+.ldb-lam-hops li.cls i { border-radius: 2px; }
+.ldb-lam-hops li.site, .ldb-lam-hops li.dc { font-weight: 600; }
+.ldb-lam-hops li em { margin-left: 8px; font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .3px; color: var(--c); }
+.ldb-lam-hops li.via { font-size: 11px; font-style: italic; color: var(--muted); }
+.ldb-lam-hops li.via::before { background: repeating-linear-gradient(180deg, var(--c) 0 4px, transparent 4px 7px); opacity: .8; }
+
+.ldb-lam-empty {
+  background: var(--white); border: 1px dashed var(--border); border-radius: 12px;
+  padding: 28px; text-align: center; color: var(--muted); font-size: 13px;
+}
+.ldb-lam-map .ldb-lam-empty { border: none; border-radius: 0; background: transparent; }
+@media (max-width: 1000px) {
+  .ldb-lam-card { grid-template-columns: minmax(0, 1fr); }
+  .ldb-lam-map { min-height: 380px; }
+  .ldb-lam-spans { border-left: none; border-top: 1px solid var(--border); }
+}
+[data-theme="dark"] .ldb-lam-map { background: #2c2c2e; }
+[data-theme="dark"] .ldb-lam-span:hover { background: rgba(167, 139, 250, .06); }

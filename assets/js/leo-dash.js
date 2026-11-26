@@ -23,7 +23,7 @@ var LDB_CIRCUITS = [
 function ldbSiteLabel(sid) { var p = LDB_SITES[sid] && LDB_SITES[sid].place; return sid + (p ? ' — ' + p : ''); }
 var LDB_RANGES = { '1': 'Last 24 hours', '7': 'Last 7 days', '30': 'Last 30 days', '90': 'Last 90 days' };
 
-var ldb = { data: null, site: 'SLZ501', range: 30, tz: portalTz(), timer: 0, tick: 0 };
+var ldb = { data: null, site: 'SLZ501', range: 30, view: 'status', tz: portalTz(), timer: 0, tick: 0 };
 
 function openLeoDash() {
   ldb.range = 30; ldb.tz = portalTz();   /* range resets every time; the time zone comes from Settings */
@@ -103,8 +103,13 @@ function ldbSla(c) {
 
 /* ── render ── */
 function ldbRender() {
+  document.querySelectorAll('#ldb-view button').forEach(function(b) { b.classList.toggle('sel', b.dataset.v === ldb.view); });
   document.querySelectorAll('#ldb-site button').forEach(function(b) { b.classList.toggle('sel', b.dataset.v === ldb.site); });
   document.querySelectorAll('#ldb-range button').forEach(function(b) { b.classList.toggle('sel', +b.dataset.v === ldb.range); });
+  var rg = document.getElementById('ldb-range');
+  if (rg) rg.style.display = ldb.view === 'lambda' ? 'none' : '';   /* the period only applies to the status view */
+  if (ldb.view === 'lambda') { ldbLambdaRender(); ldbStamp(); return; }
+  ldbLamClear();
   var sites = Object.keys(LDB_SITES).filter(function(s) { return ldb.site === 'ALL' || s === ldb.site; });
   document.getElementById('ldb-body').innerHTML = sites.map(function(sid) {
     var cs = LDB_CIRCUITS.filter(function(c) { return c.site === sid; }), states = cs.map(ldbState);
@@ -192,6 +197,105 @@ function ldbTick() {
 }
 
 function ldbSet(k, v) { ldb[k] = k === 'range' ? +v : v; ldbRender(); }
+
+/* ═══════════════════════════════
+   LAMBDA view — optical path of each circuit (data: leo-lambda-data.js).
+   Per site: one map with both spans (SP4 / RJ2 colors) + the ordered hops of each lambda.
+   Hovering a span highlights it on the map, clicking zooms to it.
+   ═══════════════════════════════ */
+var LDB_LAM_COLOR = { 'Equinix SP4': '#6d28d9', 'Equinix RJ2': '#0891b2' };
+var LDB_LAM_KIND  = { site: 'Amazon Leo gateway', cls: 'Cable landing station', dc: 'Handoff' };
+var ldbLam = { maps: {}, layers: {}, sig: '' };
+
+function ldbLamSpans(sid) {
+  return (typeof LDB_LAMBDA !== 'undefined' ? LDB_LAMBDA : []).filter(function(s) { return s.site === sid; });
+}
+function ldbLamColor(s) { return LDB_LAM_COLOR[s.pop] || '#6d28d9'; }
+
+function ldbLamClear() {
+  Object.keys(ldbLam.maps).forEach(function(k) { ldbLam.maps[k].remove(); });
+  ldbLam.maps = {}; ldbLam.layers = {}; ldbLam.sig = '';
+}
+
+function ldbLambdaRender() {
+  /* status refreshes every 10 s re-render the page: keep the maps (and their zoom) while the site is the same */
+  if (ldbLam.sig === ldb.site && document.querySelector('#ldb-body .ldb-lam')) return;
+  ldbLamClear();
+  ldbLam.sig = ldb.site;
+  var sites = Object.keys(LDB_SITES).filter(function(s) { return ldb.site === 'ALL' || s === ldb.site; });
+  document.getElementById('ldb-body').innerHTML = sites.map(function(sid) {
+    var spans = ldbLamSpans(sid);
+    var head = '<div class="ldb-site-head"><h3>' + sid + (LDB_SITES[sid].place ? ' <span>— ' + LDB_SITES[sid].place + '</span>' : '') + '</h3>'
+      + '<span class="ldb-site-sum ' + (spans.length ? 'up' : 'nodata') + '"><i></i>'
+      + (spans.length ? spans.length + ' diverse lambda paths' : 'Path documentation pending') + '</span></div>';
+    if (!spans.length) {
+      return '<section class="ldb-site ldb-lam">' + head + '<div class="ldb-lam-empty">The lambda path of this site has not been documented yet.</div></section>';
+    }
+    return '<section class="ldb-site ldb-lam">' + head
+      + '<div class="ldb-lam-card"><div class="ldb-lam-map" id="ldb-lam-map-' + sid + '"></div>'
+      + '<div class="ldb-lam-spans">' + spans.map(ldbLamSpan).join('') + '</div></div></section>';
+  }).join('');
+  sites.forEach(function(sid) { if (ldbLamSpans(sid).length) ldbLamMap(sid); });
+}
+
+function ldbLamSpan(s) {
+  var hops = s.hops.map(function(h) {
+    return (h.via ? '<li class="via">' + esc(h.via) + '</li>' : '')
+      + '<li class="hop ' + h.k + '"><i></i>' + esc(h.n) + (LDB_LAM_KIND[h.k] ? '<em>' + LDB_LAM_KIND[h.k] + '</em>' : '') + '</li>';
+  }).join('');
+  return '<div class="ldb-lam-span" style="--c:' + ldbLamColor(s) + '" data-c="' + esc(s.circuit) + '" data-site="' + s.site + '"'
+    + ' onmouseenter="ldbLamHi(this.dataset.site, this.dataset.c)" onmouseleave="ldbLamHi(this.dataset.site, null)" onclick="ldbLamFit(this.dataset.site, this.dataset.c)">'
+    + '<div class="ldb-lam-sh"><div><div class="ldb-c-kicker">Lambda</div>'
+    +   '<div class="ldb-c-title">' + s.site + ' <span>↔</span> ' + s.pop + '<code>' + esc(s.circuit) + '</code></div></div>'
+    +   '<div class="ldb-lam-km">≈ ' + s.km.toLocaleString('en-US') + ' km<small>traced route</small></div></div>'
+    + '<ol class="ldb-lam-hops">' + hops + '</ol></div>';
+}
+
+function ldbLamMap(sid) {
+  var el = document.getElementById('ldb-lam-map-' + sid);
+  if (!el) return;
+  if (typeof L === 'undefined') { el.innerHTML = '<div class="ldb-lam-empty">Map unavailable (no internet access?)</div>'; return; }
+  var m = L.map(el, { zoomControl: true, attributionControl: true, scrollWheelZoom: false, minZoom: 3 });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap', maxZoom: 18, className: 'lmb-tiles'
+  }).addTo(m);
+  var all = [];
+  ldbLamSpans(sid).forEach(function(s) {
+    var col = ldbLamColor(s), lay = [], bounds = [];
+    s.lines.forEach(function(ln) {
+      lay.push(L.polyline(ln, { color: col, weight: 3.5, opacity: .9, lineCap: 'round', lineJoin: 'round' }).addTo(m));
+      bounds = bounds.concat(ln);
+    });
+    s.hops.forEach(function(h) {
+      var big = h.k === 'site' || h.k === 'dc';
+      var mk = L.circleMarker(h.ll, { radius: big ? 7 : 4.5, color: col, weight: 2.5, fillColor: big ? col : '#fff', fillOpacity: 1 }).addTo(m);
+      mk.bindTooltip(esc(h.n) + (LDB_LAM_KIND[h.k] ? '<br><span style="opacity:.7">' + LDB_LAM_KIND[h.k] + '</span>' : ''), { direction: 'top', className: 'lmb-tip' });
+      lay.push(mk);
+    });
+    ldbLam.layers[s.circuit] = { site: sid, lay: lay, bounds: bounds };
+    all = all.concat(bounds);
+  });
+  m.fitBounds(L.latLngBounds(all), { padding: [30, 30] });
+  ldbLam.maps[sid] = m;
+  setTimeout(function() { m.invalidateSize(); }, 250);
+}
+
+function ldbLamHi(sid, cid) {
+  Object.keys(ldbLam.layers).forEach(function(k) {
+    var x = ldbLam.layers[k];
+    if (x.site !== sid) return;
+    var on = !cid || k === cid;
+    x.lay.forEach(function(l) {
+      l.setStyle({ opacity: on ? .9 : .15, fillOpacity: on ? 1 : .15 });
+      if (cid && on && l.bringToFront) l.bringToFront();
+    });
+  });
+}
+
+function ldbLamFit(sid, cid) {
+  var x = ldbLam.layers[cid], m = ldbLam.maps[sid];
+  if (x && m) m.fitBounds(L.latLngBounds(x.bounds), { padding: [30, 30] });
+}
 
 /* time zone changed in Settings: redraw what is open */
 window.addEventListener('portal-tz', function(e) {
