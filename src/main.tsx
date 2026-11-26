@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { PortalDock } from "@/components/portal-dock";
 import { NetworkEventsDashboard } from "@/components/network-events";
 import { DemandsBoard } from "@/components/demands-board";
+import { LeoSummaryCard } from "@/components/leo-summary";
 import { LocalitiesPage } from "@/components/localities-page";
 import { JanelasPage } from "@/components/janelas-page";
 import { ChristmasTheme, ChristmasToggle } from "@/components/xmas/christmas";
@@ -15,6 +16,7 @@ const ISLANDS: Record<string, ReactNode> = {
   "dock-root": <PortalDock />,
   "events-root": <NetworkEventsDashboard />,
   "demands-root": <DemandsBoard />,
+  "leo-root": <LeoSummaryCard />,
   "localities-root": <LocalitiesPage />,
   "janelas-root": <JanelasPage />,
   "xmas-root": <ChristmasTheme />,

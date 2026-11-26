@@ -76,4 +76,34 @@ function loadFeedToken(dataDir) {
   return fs.readFileSync(f, 'utf8').trim();
 }
 
-module.exports = { feed, loadFeedToken, segment };
+/* GET /api/leo/summary — compact state of every Amazon Leo circuit, for the home card:
+   per circuit the worst active Zabbix alarm (≥ 4 = down, 2–3 = degraded), the segment it
+   names ("PB-CGE x SP-SPO" + cities) and the optical Rx (NMS) */
+const POP = { SPOOCR964174: 'SP4', RJOOCR964161: 'RJ2', '21-90090-252671': 'SP4', '21-90090-252668': 'RJ2',
+  '21-104836-400826': 'SP4', '21-104836-400825': 'RJ2' };
+const PLACE = { SLZ501: 'Ocara-CE', CPV501: 'Sanharó-PE', MEA501: 'Piúma-ES' };
+const RX_FRESH = 15 * 60000;
+function summary(store) {
+  const now = Date.now();
+  const active = store.read('leoalarms').filter((a) => a.severity >= 2 && a.status === 'problem');
+  const metrics = store.read('leometrics');
+  const meta = store.read('leozbxmeta')[0] || null;
+  const circuits = Object.keys(CIRCUITS).map((id) => {
+    const site = CIRCUITS[id];
+    const al = active.filter((a) => a.circuit === id || (!a.circuit && a.site === site))
+      .sort((a, b) => b.severity - a.severity || String(a.start).localeCompare(String(b.start)))[0];
+    const m = metrics.find((x) => x.circuit === id);
+    const fresh = m && m.at && now - Date.parse(m.at) < RX_FRESH;
+    const out = { id, site, place: PLACE[site] || '', pop: POP[id] || '', state: 'ok', since: null, segment: null, cities: null, problem: null,
+      rx: fresh && !m.loss && m.rx != null ? m.rx : null, rxLoss: !!(fresh && m.loss) };
+    if (al) {
+      const sg = segment(al.trigger), cm = /^between (.+) and (.+)$/.exec(sg.text);
+      Object.assign(out, { state: al.severity >= 4 ? 'down' : 'warn', since: al.start, problem: String(al.trigger || '').slice(0, 160),
+        segment: cm ? sg.codes : null, cities: cm ? cm[1] + ' ↔ ' + cm[2] : null });
+    } else if (out.rxLoss) out.state = 'warn';
+    return out;
+  });
+  return { generatedAt: new Date(now).toISOString(), monitoring: !!meta, circuits };
+}
+
+module.exports = { feed, loadFeedToken, segment, summary };

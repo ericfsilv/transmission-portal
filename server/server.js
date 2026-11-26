@@ -132,6 +132,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/network/dwdm' && req.method === 'GET') { send(res, 200, zabbix.dwdmResponse(store)); return; }
   if (url.pathname === '/api/network/padtec' && req.method === 'GET') { send(res, 200, padtec.response(store)); return; }
 
+  if (url.pathname === '/api/leo/summary' && req.method === 'GET') { send(res, 200, leofeed.summary(store)); return; }
   if (url.pathname === '/api/leo/status') {
     if (req.method !== 'GET') { send(res, 405, { error: 'Use GET' }); return; }
     send(res, 200, zabbix.publicStatus(store));

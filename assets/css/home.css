@@ -137,6 +137,7 @@
    (both React islands; tools and clients live in the floating dock)
    ═══════════════════ */
 .home-grid { max-width: 1600px; padding-top: 20px; }
+.home-leo { margin-bottom: 22px; }
 /* desktop: keep clear of the floating dock on the left edge */
 @media (min-width: 768px) { .home-grid { padding-left: 100px; padding-right: 32px; } }
 /* wide screens: demands become a narrow column at the right of the network panels,
@@ -144,8 +145,9 @@
 @media (min-width: 1280px) {
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 262px; gap: 16px; align-items: start; }
   .home-grid .home-block + .home-block { margin-top: 0; }
-  .home-side { position: sticky; top: 64px; }
-  .home-side .np-board { padding: 14px 12px; max-height: calc(100vh - 110px); overflow-y: auto; scrollbar-width: thin; }
+  .home-side { position: sticky; top: 64px; display: flex; flex-direction: column; max-height: calc(100vh - 80px); }
+  .home-side #demands-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .home-side .np-board { padding: 14px 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .home-side .np-row { justify-content: center; margin-top: 14px; row-gap: 22px; }
 }
 .home-block + .home-block { margin-top: 36px; }
